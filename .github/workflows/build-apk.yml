@@ -1,0 +1,51 @@
+name: Build Minha UFPA APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v6
+
+      - name: Descompactar projeto
+        run: |
+          unzip -q minha-ufpa-android.zip -d extracted
+          ls -la extracted/minha-ufpa-android
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Instalar Android SDK
+        run: sdkmanager "platforms;android-37" "build-tools;36.0.0"
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Compilar APK
+        working-directory: extracted/minha-ufpa-android
+        run: gradle :app:assembleDebug --stacktrace
+
+      - name: Salvar APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: Minha-UFPA-APK
+          path: extracted/minha-ufpa-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
